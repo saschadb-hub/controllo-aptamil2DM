@@ -17,8 +17,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Installa librerie
-        run: pip install requests beautifulsoup4
+      - name: Installa Playwright e Chromium
+        run: |
+          pip install playwright
+          playwright install chromium
 
       - name: Esegui controllo
         env:
