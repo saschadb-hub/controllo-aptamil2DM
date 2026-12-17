@@ -1,12 +1,14 @@
 import os
+import smtplib
+from email.mime.text import MIMEText
 import requests
 from bs4 import BeautifulSoup
 
 URL = "https://www.dm-drogeriemarkt.it/p/d/2156946/aptamil-latte-di-proseguimento-2-liquido"
 
-BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
-EMAIL_SENDER = os.environ.get("EMAIL_SENDER", "")
-EMAIL_RECIPIENT = os.environ.get("EMAIL_RECIPIENT", "")
+GMAIL_SENDER = os.environ.get("GMAIL_SENDER", "")
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD", "")
+EMAIL_RECIPIENT = os.environ.get("EMAIL_RECIPIENT", "sascha84@live.it")
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -14,26 +16,19 @@ HEADERS = {
 }
 
 def send_email(subject: str, body: str) -> None:
-    if not (BREVO_API_KEY and EMAIL_SENDER and EMAIL_RECIPIENT):
-        print("Variabili Brevo/email non configurate: invio saltato.")
+    if not (GMAIL_SENDER and GMAIL_APP_PASSWORD and EMAIL_RECIPIENT):
+        print("Credenziali Gmail non impostate: invio email saltato.")
         return
 
-    resp = requests.post(
-        "https://api.brevo.com/v3/smtp/email",
-        headers={
-            "api-key": BREVO_API_KEY,
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-        json={
-            "sender": {"email": EMAIL_SENDER, "name": "Monitor Aptamil"},
-            "to": [{"email": EMAIL_RECIPIENT}],
-            "subject": subject,
-            "textContent": body,
-        },
-        timeout=20,
-    )
-    resp.raise_for_status()
+    msg = MIMEText(body, "plain", "utf-8")
+    msg["Subject"] = subject
+    msg["From"] = GMAIL_SENDER
+    msg["To"] = EMAIL_RECIPIENT
+
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+        server.starttls()
+        server.login(GMAIL_SENDER, GMAIL_APP_PASSWORD)
+        server.send_message(msg)
 
 def check_availability() -> None:
     resp = requests.get(URL, headers=HEADERS, timeout=20)
@@ -43,9 +38,9 @@ def check_availability() -> None:
     soup = BeautifulSoup(resp.text, "html.parser")
     page_text = " ".join(soup.get_text().split()).lower()
 
+    has_product_title = "latte di proseguimento 2 liquido" in page_text
     has_unavailable = "al momento non disponibile per la consegna" in page_text
     has_available = "disponibile per la consegna" in page_text and not has_unavailable
-    has_product_title = "latte di proseguimento 2 liquido" in page_text
 
     print(f"Titolo trovato: {has_product_title}")
     print(f"Testo 'non disponibile' trovato: {has_unavailable}")
