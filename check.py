@@ -33,11 +33,22 @@ def check_availability() -> None:
     soup = BeautifulSoup(resp.text, "html.parser")
     page_text = " ".join(soup.get_text().split()).lower()
 
-    if "al momento non disponibile per la consegna" not in page_text:
+    is_available = (
+        "disponibile per la consegna" in page_text
+        and "al momento non disponibile per la consegna" not in page_text
+    )
+
+    if is_available:
         send_email(
-            subject="Aptamil 2 liquido disponibile su dm Italia!",
-            body=f"Il prodotto potrebbe essere tornato disponibile. Controlla qui:\n{URL}"
+            subject="Aptamil 2 liquido DISPONIBILE su dm Italia!",
+            body=(
+                "Il prodotto risulta ora disponibile per la consegna su dm Italia.\n"
+                f"Vai subito alla pagina:\n{URL}"
+            )
         )
+        print("PRODOTTO DISPONIBILE: email inviata.")
+    else:
+        print("Non disponibile per la consegna al momento.")
 
 if __name__ == "__main__":
     check_availability()
